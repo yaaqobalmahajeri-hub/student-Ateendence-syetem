@@ -1,0 +1,1905 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>HADHER حاضر – نظام تحضير الطلاب بالباركود</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- يمكن تعليق هذا السطر إذا لم يتوفر إنترنت لتحميل الخط -->
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <!-- مكتبة قراءة الباركود بالكاميرا -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+
+  <style>
+    :root {
+      --bg-gradient: radial-gradient(circle at top left, #0ea5e9 0, #0b1120 45%), radial-gradient(circle at bottom right, #4f46e5 0, #020617 50%);
+      --card-bg: rgba(15,23,42,0.98);
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.12);
+      --danger: #b91c1c;
+      --success: #15803d;
+      --text-main: #f9fafb;
+      --text-muted: #9ca3af;
+      --border-subtle: rgba(148, 163, 184, 0.45);
+      --radius-xl: 20px;
+      --radius-lg: 14px;
+      --radius-pill: 999px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg-gradient);
+      background-attachment: fixed;
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+    }
+
+    .app-shell {
+      max-width: 1260px;
+      width: 100%;
+      margin: 14px;
+      padding: 16px 16px 10px;
+      background:
+        linear-gradient(135deg, rgba(15,23,42,0.96), rgba(15,23,42,0.98));
+      border-radius: 24px;
+      box-shadow: 0 22px 60px rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.55);
+      backdrop-filter: blur(18px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    header.app-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-circle {
+      width: 46px;
+      height: 46px;
+      border-radius: 18px;
+      background:
+        radial-gradient(circle at 30% 0, #38bdf8, transparent 55%),
+        radial-gradient(circle at 70% 100%, #6366f1, transparent 55%),
+        #020617;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      box-shadow: 0 10px 25px rgba(15,23,42,0.8);
+    }
+
+    .header-titles h1 {
+      margin: 0;
+      font-size: 1.28rem;
+    }
+
+    .header-titles span {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .today-box {
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      border: 1px solid rgba(148, 163, 184, 0.75);
+      background:
+        radial-gradient(circle at top left, rgba(56,189,248,0.18), transparent 60%),
+        rgba(15,23,42,0.96);
+      font-size: 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 160px;
+    }
+
+    .today-box strong {
+      font-weight: 600;
+    }
+
+    nav.main-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      border-radius: 999px;
+      background: rgba(15,23,42,0.96);
+      padding: 4px;
+      border: 1px solid rgba(148,163,184,0.7);
+    }
+
+    .nav-btn {
+      flex: 1;
+      min-width: 110px;
+      border-radius: 999px;
+      border: none;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .nav-btn span.icon {
+      font-size: 1.05rem;
+    }
+
+    .nav-btn.active {
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: #f9fafb;
+      font-weight: 600;
+      box-shadow: 0 0 0 1px rgba(191,219,254,0.85), 0 10px 25px rgba(37,99,235,0.55);
+    }
+
+    main {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--radius-xl);
+      padding: 14px;
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 16px 40px rgba(15,23,42,0.85);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .card-header h2 {
+      margin: 0;
+      font-size: 1.02rem;
+    }
+
+    .card-header p {
+      margin: 0;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .card-header .badge {
+      font-size: 0.76rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.7);
+      background: rgba(15,23,42,0.92);
+      color: var(--text-muted);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 960px) {
+      .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 640px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 0.8rem;
+    }
+
+    .field label {
+      color: var(--text-muted);
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.7);
+      background: rgba(15,23,42,0.98);
+      color: var(--text-main);
+      padding: 5px 11px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      outline: none;
+      min-height: 30px;
+    }
+
+    .field textarea {
+      border-radius: 14px;
+      min-height: 72px;
+      resize: vertical;
+    }
+
+    .field input::placeholder,
+    .field textarea::placeholder {
+      color: rgba(148,163,184,0.8);
+    }
+
+    .btn {
+      border-radius: var(--radius-pill);
+      border: 1px solid #d1d5db;
+      background: #f9fafb;
+      color: #111827;
+      padding: 7px 16px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.12s ease;
+    }
+
+    .btn.primary {
+      border-color: #2563eb;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: #f9fafb;
+      box-shadow: 0 10px 25px rgba(37,99,235,0.55);
+    }
+
+    .btn.secondary {
+      border-color: rgba(148,163,184,0.7);
+      background: rgba(15,23,42,0.96);
+      color: var(--text-main);
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 20px rgba(15,23,42,0.7);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    /* شريط الحالة */
+    .status-bar {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: var(--radius-lg);
+      background: rgba(15,23,42,0.98);
+      border: 1px dashed rgba(148,163,184,0.8);
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-muted);
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: rgba(148,163,184,0.9);
+    }
+
+    .status-bar.success {
+      border-color: rgba(34,197,94,0.9);
+      color: #bbf7d0;
+    }
+
+    .status-bar.success .status-dot {
+      background: #22c55e;
+      box-shadow: 0 0 0 3px rgba(34,197,94,0.5);
+    }
+
+    .status-bar.error {
+      border-color: rgba(248,113,113,0.9);
+      color: #fecaca;
+    }
+
+    .status-bar.error .status-dot {
+      background: #f97373;
+      box-shadow: 0 0 0 3px rgba(248,113,113,0.4);
+    }
+
+    .status-bar.warning {
+      border-color: rgba(234,179,8,0.95);
+      color: #fef3c7;
+    }
+
+    .status-bar.warning .status-dot {
+      background: #eab308;
+      box-shadow: 0 0 0 3px rgba(234,179,8,0.5);
+    }
+
+    /* التحضير */
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .camera-block {
+      border-radius: var(--radius-lg);
+      border: 1px solid rgba(55,65,81,0.85);
+      background: rgba(15,23,42,0.98);
+      padding: 8px 10px 10px;
+      margin-top: 4px;
+    }
+
+    .camera-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 4px;
+      font-size: 0.8rem;
+      flex-wrap: wrap;
+    }
+
+    #qr-reader-attend {
+      width: 100%;
+      max-width: 380px;
+      margin: 4px auto 0;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #020617;
+    }
+
+    .scan-input-box {
+      display: flex;
+      align-items: center;
+      background: rgba(15,23,42,0.97);
+      border-radius: var(--radius-lg);
+      padding: 8px 10px;
+      border: 1px solid rgba(148,163,184,0.75);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .scan-input-box span.icon { font-size: 1.12rem; }
+
+    #barcodeInput {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--text-main);
+      font-size: 0.86rem;
+      direction: ltr;
+    }
+
+    #barcodeInput::placeholder {
+      color: rgba(148,163,184,0.8);
+    }
+
+    .hint-text {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+      margin-top: 4px;
+    }
+
+    .hint-text code {
+      background: rgba(15,23,42,0.95);
+      padding: 3px 6px;
+      border-radius: 7px;
+      font-size: 0.72rem;
+      direction: ltr;
+      display: inline-block;
+      max-width: 100%;
+      overflow-x: auto;
+    }
+
+    .student-info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 0.84rem;
+    }
+
+    @media (max-width: 640px) {
+      .student-info-grid { grid-template-columns: 1fr; }
+    }
+
+    .student-info-item {
+      padding: 6px 8px;
+      border-radius: 11px;
+      background: rgba(15,23,42,0.98);
+      border: 1px solid rgba(55,65,81,0.85);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .student-info-item label {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .student-info-item span {
+      font-size: 0.9rem;
+    }
+
+    .level-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #bfdbfe;
+      font-size: 0.78rem;
+    }
+
+    /* الكشوفات الرسمية */
+    .report-card {
+      background: #f9fafb;
+      color: #111827;
+      border-color: #e5e7eb;
+    }
+
+    .report-card .card-header h2 { color: #111827; }
+    .report-card .card-header p  { color: #4b5563; }
+
+    .report-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: flex-end;
+      margin-bottom: 8px;
+    }
+
+    .report-card .field select {
+      background: #ffffff;
+      color: #111827;
+      border-color: #d1d5db;
+    }
+
+    .report-header-meta {
+      margin-bottom: 8px;
+      padding: 8px 10px;
+      border-radius: 14px;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .inst-header-block {
+      text-align: center;
+      line-height: 1.6;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .inst-header-block .line { display: block; margin: 0; }
+
+    .inst-header-block .university {
+      font-size: 1rem;
+      margin-bottom: 2px;
+      display: block;
+    }
+
+    .inst-header-block input {
+      border: none;
+      border-bottom: 1px solid #d1d5db;
+      background: transparent;
+      outline: none;
+      font-family: inherit;
+      font-size: 0.86rem;
+      text-align: center;
+      min-width: 180px;
+    }
+
+    .report-meta-section {
+      border-top: 1px solid #e5e7eb;
+      padding-top: 6px;
+    }
+
+    .report-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      font-size: 0.78rem;
+    }
+
+    @media (max-width: 960px) {
+      .report-meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .report-meta-grid { grid-template-columns: 1fr; }
+      .inst-header-block input { width: 100%; }
+    }
+
+    .report-meta-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      min-height: 28px;
+    }
+
+    .report-meta-item label {
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .report-meta-item input {
+      border: none;
+      background: transparent;
+      outline: none;
+      font-family: inherit;
+      font-size: 0.78rem;
+      flex: 1;
+      min-width: 40px;
+    }
+
+    .report-meta-item span#repCourseName,
+    .report-meta-item span#repPrintDate {
+      font-weight: 600;
+    }
+
+    .report-table-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border-radius: 13px;
+      border: 1px solid #e5e7eb;
+      background: #ffffff;
+    }
+
+    table.report-table {
+      width: 100%;
+      min-width: 900px;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+      color: #111827;
+    }
+
+    .report-table thead { background: #f3f4f6; }
+
+    .report-table th,
+    .report-table td {
+      padding: 5px 7px;
+      text-align: center;
+      border-bottom: 1px solid #e5e7eb;
+      border-left: 1px solid #e5e7eb;
+    }
+
+    .report-table th:nth-child(2),
+    .report-table td:nth-child(2) {
+      text-align: right;
+    }
+
+    .report-table tbody tr:last-child td { border-bottom: none; }
+
+    .badge-status {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      border: 1px solid transparent;
+      min-width: 34px;
+    }
+
+    .badge-status.present {
+      background: #ecfdf3;
+      border-color: #16a34a;
+      color: #166534;
+    }
+
+    .badge-status.absent {
+      background: #fef2f2;
+      border-color: #b91c1c;
+      color: #7f1d1d;
+    }
+
+    .badge-status.none {
+      background: #f9fafb;
+      border-color: #e5e7eb;
+      color: #6b7280;
+    }
+
+    .tag-muted {
+      font-size: 0.8rem;
+      color: #6b7280;
+      text-align: center;
+    }
+
+    footer.app-footer {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      border-top: 1px solid rgba(37,99,235,0.7);
+      padding-top: 4px;
+      margin-top: 2px;
+    }
+
+    .no-print-inline { display: inline-flex; }
+
+    @page {
+      size: A4 landscape;
+      margin: 10mm;
+    }
+
+    @media print {
+      header.app-header,
+      nav.main-nav,
+      footer.app-footer,
+      .btn.no-print,
+      .no-print-inline {
+        display: none !important;
+      }
+
+      body { background: #ffffff !important; }
+
+      .app-shell {
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+        border: none;
+        background: #ffffff !important;
+      }
+
+      .view { display: none !important; }
+      .view.active { display: block !important; }
+
+      .card {
+        box-shadow: none;
+        border: none;
+        border-radius: 0;
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+
+      .report-header-meta {
+        background: #ffffff !important;
+        border-color: #000000 !important;
+      }
+
+      .inst-header-block input,
+      .report-meta-item input {
+        border-bottom: 1px solid #000000;
+      }
+
+      .report-table-wrapper {
+        border: 1px solid #000000 !important;
+        overflow: visible !important;
+      }
+
+      .report-table {
+        width: 100% !important;
+        min-width: 0 !important;
+        table-layout: fixed;
+        font-size: 0.72rem;
+      }
+
+      .report-table th,
+      .report-table td {
+        border: 1px solid #000000 !important;
+        color: #000000 !important;
+        white-space: nowrap;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-left">
+        <div class="logo-circle">✅</div>
+        <div class="header-titles">
+          <h1>HADHER حاضر</h1>
+          <span>نظام ذكي لتحضير الطلاب بالباركود، مع كشوفات رسمية حسب المقرّر</span>
+        </div>
+      </div>
+      <div class="today-box">
+        <strong id="todayLabel">اليوم:</strong>
+        <span id="dateLabel"></span>
+      </div>
+    </header>
+
+    <nav class="main-nav">
+      <button class="nav-btn active" data-view="inst">
+        <span class="icon">🏛️</span> إعدادات الهيئة
+      </button>
+      <button class="nav-btn" data-view="courses">
+        <span class="icon">📘</span> إضافة مقرّر
+      </button>
+      <button class="nav-btn" data-view="students">
+        <span class="icon">👨‍🎓</span> إدارة الطلاب
+      </button>
+      <button class="nav-btn" data-view="attend">
+        <span class="icon">📷</span> التحضير
+      </button>
+      <button class="nav-btn" data-view="reports">
+        <span class="icon">📄</span> الكشوفات
+      </button>
+    </nav>
+
+    <main>
+      <!-- 1) إعدادات الهيئة -->
+      <section class="view active" id="view-inst">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2>إعداد بيانات الجامعة والكلية والقسم</h2>
+              <p>تُستخدم هذه البيانات في رأس كل كشف رسمي للحضور.</p>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label>الجامعة</label>
+              <input type="text" id="instUniversity" value="جامعة إب" readonly>
+            </div>
+            <div class="field">
+              <label>الكلية</label>
+              <input type="text" id="instCollege" value="كلية العلوم التطبيقية">
+            </div>
+            <div class="field">
+              <label>القسم</label>
+              <input type="text" id="instDept" value="قسم علوم الحاسوب وتقنية المعلومات">
+            </div>
+            <div class="field">
+              <label>رقم الدفعة</label>
+              <input type="text" id="instBatch" placeholder="مثال: 23">
+            </div>
+            <div class="field">
+              <label>المستوى الدراسي</label>
+              <input type="text" id="instLevel" placeholder="مثال: الرابع">
+            </div>
+            <div class="field">
+              <label>الفصل الدراسي</label>
+              <input type="text" id="instTerm" placeholder="مثال: الفصل الأول 1446هـ / 2025م">
+            </div>
+            <div class="field">
+              <label>اسم عضو هيئة التدريس (افتراضي)</label>
+              <input type="text" id="instLecturer" placeholder="مثال: د. فلان الفلاني">
+            </div>
+            <div class="field">
+              <label>عدد المحاضرات الافتراضي لكل مقرر</label>
+              <input type="number" id="instLecturesCount" min="1" max="20" value="12">
+            </div>
+            <div class="field">
+              <label>ملاحظات داخلية (اختياري)</label>
+              <textarea id="instNotes" placeholder="ملاحظات إدارية داخلية، لا تظهر في الكشف المطبوع."></textarea>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn primary no-print" id="btnSaveInst">💾 حفظ الإعدادات</button>
+            <button class="btn secondary no-print" id="btnResetInst">↺ استعادة القيم الافتراضية</button>
+          </div>
+
+          <div class="status-bar" id="instStatusBar">
+            <div class="status-dot"></div>
+            <span id="instStatusMessage">قم بضبط بيانات الهيئة ثم اضغط "حفظ الإعدادات".</span>
+          </div>
+        </section>
+      </section>
+
+      <!-- 2) إضافة مقرر -->
+      <section class="view" id="view-courses">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2>إضافة مقرّر جديد</h2>
+              <p>سيتم حفظ بيانات المقرّر في Google Sheets، ويمكن استخدامه في التحضير والكشوفات.</p>
+            </div>
+            <span class="badge">ورقة: Courses</span>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label>اسم المقرّر</label>
+              <input type="text" id="courseNameInput" placeholder="مثال: تحليل وتصميم نظم">
+            </div>
+            <div class="field">
+              <label>رمز المقرّر (اختياري)</label>
+              <input type="text" id="courseCodeInput" placeholder="مثال: CS324">
+            </div>
+            <div class="field">
+              <label>عدد المحاضرات</label>
+              <input type="number" id="courseLecturesInput" min="1" max="20" placeholder="مثال: 12">
+            </div>
+            <div class="field">
+              <label>اسم المدرّس</label>
+              <input type="text" id="courseLecturerInput" placeholder="مثال: د. فلان الفلاني">
+            </div>
+            <div class="field">
+              <label>المستوى الدراسي</label>
+              <input type="text" id="courseLevelInput" placeholder="مثال: الرابع">
+            </div>
+            <div class="field">
+              <label>الفصل الدراسي</label>
+              <input type="text" id="courseTermInput" placeholder="مثال: الفصل الأول 1446هـ / 2025م">
+            </div>
+            <div class="field">
+              <label>ملاحظات عن المقرّر (اختياري)</label>
+              <textarea id="courseNotesInput" placeholder="أي معلومات إضافية عن هذا المقرّر."></textarea>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn primary no-print" id="btnAddCourse">➕ إضافة المقرّر</button>
+          </div>
+
+          <div class="status-bar" id="courseStatusBar">
+            <div class="status-dot"></div>
+            <span id="courseStatusMessage">أدخل اسم المقرّر وعدد المحاضرات على الأقل، ثم اضغط "إضافة المقرّر".</span>
+          </div>
+        </section>
+      </section>
+
+      <!-- 3) إدارة الطلاب -->
+      <section class="view" id="view-students">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2>إضافة طالب جديد</h2>
+              <p>يتم التحقق من عدم تكرار رقم الطالب أو الرقم الجامعي في النظام.</p>
+            </div>
+            <span class="badge">ورقة: Students</span>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label>رقم الطالب (id)</label>
+              <input type="text" id="stuId" placeholder="مثال: 31150">
+            </div>
+            <div class="field">
+              <label>الرقم الجامعي / التسجيل</label>
+              <input type="text" id="stuReg" placeholder="مثال: 2440107">
+            </div>
+            <div class="field">
+              <label>اسم الطالب</label>
+              <input type="text" id="stuName" placeholder="اكتب اسم الطالب كاملاً">
+            </div>
+            <div class="field">
+              <label>المستوى</label>
+              <input type="text" id="stuLevel" placeholder="مثال: 3">
+            </div>
+            <div class="field">
+              <label>المجموعة النظرية</label>
+              <input type="text" id="stuTheory" placeholder="مثال: A,B">
+            </div>
+            <div class="field">
+              <label>المجموعة العملية</label>
+              <input type="text" id="stuPractical" placeholder="مثال: A1,A2,A3,A4">
+            </div>
+            <div class="field">
+              <label>تاريخ الإصدار</label>
+              <input type="text" id="stuIssue" placeholder="مثال: 2025-10-28">
+            </div>
+            <div class="field">
+              <label>تاريخ الانتهاء</label>
+              <input type="text" id="stuExpiry" placeholder="مثال: Feb 2026">
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn primary no-print" id="btnAddStudent">➕ إضافة الطالب</button>
+          </div>
+
+          <div class="status-bar" id="stuStatusBar">
+            <div class="status-dot"></div>
+            <span id="stuStatusMessage">
+              سيتم رفض الإضافة إذا كان رقم الطالب أو الرقم الجامعي موجودًا مسبقًا.
+            </span>
+          </div>
+        </section>
+      </section>
+
+      <!-- 4) التحضير -->
+      <section class="view" id="view-attend">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2>تسجيل الحضور بالباركود</h2>
+              <p>اختر المقرّر والمحاضرة، ثم امسح الباركود (JSON) بكاميرا الحاسوب أو الهاتف.</p>
+            </div>
+            <span class="badge">تحضير متواصل: باركود بعد باركود</span>
+          </div>
+
+          <div class="controls-row">
+            <div class="field">
+              <label for="scanCourseSelect">المقرّر</label>
+              <select id="scanCourseSelect">
+                <option value="">اختر المقرّر...</option>
+                <option value="1">تحليل وتصميم نظم</option>
+                <option value="2">نظرية احتسابية</option>
+                <option value="3">تصميم ويب متقدم</option>
+                <option value="4">برمجة متقدمة</option>
+                <option value="5">رسم بالحاسوب</option>
+                <option value="6">تنقيب بيانات</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="scanLectureSelect">رقم المحاضرة</label>
+              <select id="scanLectureSelect">
+                <option value="">اختر المحاضرة...</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="camera-block">
+            <div class="camera-header">
+              <span>📷 استخدام كاميرا الحاسوب أو الهاتف</span>
+              <small>اسمح للمتصفح بالوصول للكاميرا عند الطلب.</small>
+            </div>
+            <div id="qr-reader-attend"></div>
+          </div>
+
+          <div class="scan-input-box">
+            <span class="icon">🔍</span>
+            <input id="barcodeInput" type="text" autocomplete="off"
+                   placeholder="للاختبار: ألصق هنا JSON الباركود الخاص بالطالب ثم اضغط Enter">
+          </div>
+
+          <p class="hint-text">
+            مثال على محتوى الكود داخل الباركود:
+            <br>
+            <code>{"id":"31150","name":"اسم الطالب","reg_no":2440107,"level":"3","theory_batch":"A,B","practical_batch":"A1,A2,A3,A4","issue_date":"2025-10-28","expiry_date":"Feb 2026"}</code>
+          </p>
+
+          <div class="student-info-grid">
+            <div class="student-info-item">
+              <label>اسم الطالب</label>
+              <span id="attName">—</span>
+            </div>
+            <div class="student-info-item">
+              <label>الرقم الجامعي</label>
+              <span id="attReg">—</span>
+            </div>
+            <div class="student-info-item">
+              <label>المستوى</label>
+              <span id="attLevel"><span class="level-pill">غير محدد</span></span>
+            </div>
+            <div class="student-info-item">
+              <label>المجموعة النظرية</label>
+              <span id="attTheory">—</span>
+            </div>
+            <div class="student-info-item">
+              <label>المجموعة العملية</label>
+              <span id="attPractical">—</span>
+            </div>
+            <div class="student-info-item">
+              <label>تاريخ الإصدار / الانتهاء</label>
+              <span id="attDates">—</span>
+            </div>
+          </div>
+
+          <div class="status-bar" id="attStatusBar">
+            <div class="status-dot"></div>
+            <span id="attStatusMessage">
+              اختر المقرّر والمحاضرة، ثم امسح الباركود. لا يتم التحضير في يوم الجمعة.
+            </span>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn secondary no-print" onclick="window.print()">🖨️ طباعة صفحة التحضير الحالية</button>
+          </div>
+        </section>
+      </section>
+
+      <!-- 5) الكشوفات الرسمية -->
+      <section class="view" id="view-reports">
+        <section class="card report-card">
+          <div class="card-header">
+            <div>
+              <h2>الكشوفات الرسمية حسب المقرّر</h2>
+              <p>عرض حالة كل طالب في جميع المحاضرات، مع كشف محاضرة معيّنة أو كشف نهائي 1–N.</p>
+            </div>
+          </div>
+
+          <div class="report-controls">
+            <div class="field">
+              <label for="repCourseSelect">المقرّر</label>
+              <select id="repCourseSelect">
+                <option value="">اختر المقرّر...</option>
+                <option value="1">تحليل وتصميم نظم</option>
+                <option value="2">نظرية احتسابية</option>
+                <option value="3">تصميم ويب متقدم</option>
+                <option value="4">برمجة متقدمة</option>
+                <option value="5">رسم بالحاسوب</option>
+                <option value="6">تنقيب بيانات</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="repLectureSelect">كشف محاضرة معيّنة</label>
+              <select id="repLectureSelect">
+                <option value="">اختر المحاضرة...</option>
+              </select>
+            </div>
+            <button class="btn secondary no-print" id="btnLectureReport">📄 كشف هذه المحاضرة</button>
+            <button class="btn secondary no-print" id="btnFinalReport">📊 كشف نهائي (1–جميع المحاضرات)</button>
+            <button class="btn primary no-print" id="btnPrintReport">🖨️ طباعة صفحة الكشوفات</button>
+          </div>
+
+          <!-- رأس رسمي للكشف -->
+          <div class="report-header-meta">
+            <div class="inst-header-block">
+              <span class="line university">جامعة إب</span>
+              <span class="line">
+                <strong>الكلية:</strong>
+                <input type="text" id="repCollege" value="كلية العلوم التطبيقية">
+              </span>
+              <span class="line">
+                <strong>القسم:</strong>
+                <input type="text" id="repDept" value="قسم علوم الحاسوب وتقنية المعلومات">
+              </span>
+            </div>
+
+            <div class="report-meta-section">
+              <div class="report-meta-grid">
+                <div class="report-meta-item">
+                  <label>رقم الدفعة:</label>
+                  <input type="text" id="repBatch" placeholder="مثال: 23">
+                </div>
+                <div class="report-meta-item">
+                  <label>المستوى:</label>
+                  <input type="text" id="repLevel" placeholder="مثال: الرابع">
+                </div>
+                <div class="report-meta-item">
+                  <label>الفصل الدراسي:</label>
+                  <input type="text" id="repTerm" placeholder="مثال: الفصل الأول 1446هـ / 2025م">
+                </div>
+                <div class="report-meta-item">
+                  <label>اسم المقرّر:</label>
+                  <span id="repCourseName">—</span>
+                </div>
+                <div class="report-meta-item">
+                  <label>عدد المحاضرات:</label>
+                  <input type="text" id="repLecturesCount" value="12">
+                </div>
+                <div class="report-meta-item">
+                  <label>اسم الدكتور:</label>
+                  <input type="text" id="repLecturer" placeholder="اسم عضو هيئة التدريس">
+                </div>
+                <div class="report-meta-item">
+                  <label>تاريخ الطباعة:</label>
+                  <span id="repPrintDate">—</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="report-table-wrapper">
+            <table class="report-table" id="reportTable">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>اسم الطالب</th>
+                  <th>الرقم الجامعي</th>
+                  <th>المعلومة</th>
+                  <th>القيمة / الحالة</th>
+                </tr>
+              </thead>
+              <tbody id="reportTbody">
+                <tr>
+                  <td colspan="5" class="tag-muted">
+                    اختر المقرّر ونوع الكشف لعرض البيانات...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span>💡 HADHER حاضر – البيانات مخزّنة في Google Sheets (Students, Courses, CourseStudents, Attendance).</span>
+      <span>لكل صفحة طباعة مستقلة: إعدادات، مقرّرات، طلاب، تحضير، كشوفات.</span>
+    </footer>
+  </div>
+
+  <script>
+    // 🔗 ضع هنا رابط الـ Web App الخاص بـ Google Apps Script
+    const API_BASE = "https://script.google.com/macros/s/AKfycbymYD8hvBil4tV-zv0YsNdjtjqwdbztAnD2c5gcIxa2XddrzyQuD5-E8szsEBBh7VlF/exec";
+
+    // ========== توابع الاتصال بالـ API ==========
+    async function apiPost(payload) {
+      const res = await fetch(API_BASE, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // لتفادي CORS preflight
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
+    async function apiGet(params) {
+      const url = API_BASE + "?" + new URLSearchParams(params).toString();
+      const res = await fetch(url);
+      return res.json();
+    }
+
+    // ========== توابع التاريخ واليوم ==========
+    const weekdayNames = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+
+    function formatDateArabic(date) {
+      const d = new Date(date);
+      const day   = d.getDate().toString().padStart(2, '0');
+      const month = (d.getMonth() + 1).toString().padStart(2, '0');
+      const year  = d.getFullYear();
+      return `${year}/${month}/${day}`;
+    }
+
+    function getArabicWeekday(date) {
+      const d = (date instanceof Date) ? date : new Date(date);
+      return weekdayNames[d.getDay()];
+    }
+
+    function initTodayHeader() {
+      const today = new Date();
+      document.getElementById('todayLabel').textContent =
+        `اليوم: ${getArabicWeekday(today)}`;
+      document.getElementById('dateLabel').textContent =
+        formatDateArabic(today);
+      const repPrintDate = document.getElementById('repPrintDate');
+      if (repPrintDate) repPrintDate.textContent = formatDateArabic(today);
+    }
+
+    // ========== التنقل بين الصفحات ==========
+    let scannerInitialized = false;
+
+    function initNavigation() {
+      const navButtons = document.querySelectorAll('.nav-btn');
+      const views = document.querySelectorAll('.view');
+
+      navButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const viewName = btn.dataset.view;
+
+          navButtons.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+
+          views.forEach(v => v.classList.remove('active'));
+          document.getElementById('view-' + viewName).classList.add('active');
+
+          if (viewName === 'attend' && !scannerInitialized) {
+            initCameraScanner();
+            scannerInitialized = true;
+          }
+        });
+      });
+    }
+
+    // ========== عناصر مشتركه ==========
+    const scanCourseSelect  = document.getElementById('scanCourseSelect');
+    const scanLectureSelect = document.getElementById('scanLectureSelect');
+    const repCourseSelect   = document.getElementById('repCourseSelect');
+    const repLectureSelect  = document.getElementById('repLectureSelect');
+    const reportTable       = document.getElementById('reportTable');
+    const reportTbody       = document.getElementById('reportTbody');
+
+    // ========== إعدادات الهيئة (LocalStorage) ==========
+    const instFields = {
+      college:  document.getElementById('instCollege'),
+      dept:     document.getElementById('instDept'),
+      batch:    document.getElementById('instBatch'),
+      level:    document.getElementById('instLevel'),
+      term:     document.getElementById('instTerm'),
+      lecturer: document.getElementById('instLecturer'),
+      lectures: document.getElementById('instLecturesCount'),
+      notes:    document.getElementById('instNotes')
+    };
+
+    const repFields = {
+      college:    document.getElementById('repCollege'),
+      dept:       document.getElementById('repDept'),
+      batch:      document.getElementById('repBatch'),
+      level:      document.getElementById('repLevel'),
+      term:       document.getElementById('repTerm'),
+      lectures:   document.getElementById('repLecturesCount'),
+      lecturer:   document.getElementById('repLecturer'),
+      printDate:  document.getElementById('repPrintDate'),
+      courseName: document.getElementById('repCourseName')
+    };
+
+    const instStatusBar     = document.getElementById('instStatusBar');
+    const instStatusMessage = document.getElementById('instStatusMessage');
+
+    function setInstStatus(type, text) {
+      instStatusBar.classList.remove('success','error','warning');
+      if (type) instStatusBar.classList.add(type);
+      instStatusMessage.textContent = text;
+    }
+
+    function applyInstToReport() {
+      if (repFields.college)  repFields.college.value  = instFields.college.value || repFields.college.value;
+      if (repFields.dept)     repFields.dept.value     = instFields.dept.value    || repFields.dept.value;
+      if (repFields.batch)    repFields.batch.value    = instFields.batch.value;
+      if (repFields.level)    repFields.level.value    = instFields.level.value;
+      if (repFields.term)     repFields.term.value     = instFields.term.value;
+      if (repFields.lectures) repFields.lectures.value = instFields.lectures.value || '12';
+      if (repFields.lecturer && instFields.lecturer.value) {
+        repFields.lecturer.value = instFields.lecturer.value;
+      }
+    }
+
+    function saveInstToStorage() {
+      const data = {
+        college:  instFields.college.value,
+        dept:     instFields.dept.value,
+        batch:    instFields.batch.value,
+        level:    instFields.level.value,
+        term:     instFields.term.value,
+        lecturer: instFields.lecturer.value,
+        lectures: instFields.lectures.value,
+        notes:    instFields.notes.value
+      };
+      localStorage.setItem('attendance_inst_settings', JSON.stringify(data));
+      applyInstToReport();
+      setInstStatus('success','تم حفظ إعدادات الهيئة وتطبيقها على رأس الكشوفات.');
+    }
+
+    function loadInstFromStorage() {
+      const raw = localStorage.getItem('attendance_inst_settings');
+      if (!raw) {
+        applyInstToReport();
+        return;
+      }
+      try {
+        const data = JSON.parse(raw);
+        Object.keys(instFields).forEach(k => {
+          if (data[k] !== undefined && instFields[k]) {
+            instFields[k].value = data[k];
+          }
+        });
+        applyInstToReport();
+        setInstStatus('', 'تم تحميل إعدادات الهيئة من التخزين المحلي (المتصفح).');
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function resetInstDefaults() {
+      instFields.college.value  = 'كلية العلوم التطبيقية';
+      instFields.dept.value     = 'قسم علوم الحاسوب وتقنية المعلومات';
+      instFields.batch.value    = '';
+      instFields.level.value    = '';
+      instFields.term.value     = '';
+      instFields.lecturer.value = '';
+      instFields.lectures.value = '12';
+      instFields.notes.value    = '';
+      applyInstToReport();
+      setInstStatus('warning','تمت استعادة القيم الافتراضية، لا تنسَ الضغط على حفظ الإعدادات.');
+    }
+
+    // ========== صفحة المقرّرات ==========
+    const courseStatusBar     = document.getElementById('courseStatusBar');
+    const courseStatusMessage = document.getElementById('courseStatusMessage');
+
+    function setCourseStatus(type, text) {
+      courseStatusBar.classList.remove('success','error','warning');
+      if (type) courseStatusBar.classList.add(type);
+      courseStatusMessage.textContent = text;
+    }
+
+    function prefillCourseFromInst() {
+      const lectures  = instFields.lectures.value || '12';
+      const level     = instFields.level.value;
+      const term      = instFields.term.value;
+      const lecturer  = instFields.lecturer.value;
+
+      const lecturesInput = document.getElementById('courseLecturesInput');
+      const levelInput    = document.getElementById('courseLevelInput');
+      const termInput     = document.getElementById('courseTermInput');
+      const lectInput     = document.getElementById('courseLecturerInput');
+
+      if (lecturesInput && !lecturesInput.value) lecturesInput.value = lectures;
+      if (levelInput && !levelInput.value)       levelInput.value    = level;
+      if (termInput && !termInput.value)         termInput.value     = term;
+      if (lectInput && !lectInput.value)         lectInput.value     = lecturer;
+    }
+
+    async function handleAddCourse() {
+      const name      = document.getElementById('courseNameInput').value.trim();
+      const code      = document.getElementById('courseCodeInput').value.trim();
+      const lecturesV = document.getElementById('courseLecturesInput').value.trim();
+      const lecturer  = document.getElementById('courseLecturerInput').value.trim();
+      const level     = document.getElementById('courseLevelInput').value.trim();
+      const term      = document.getElementById('courseTermInput').value.trim();
+      const notes     = document.getElementById('courseNotesInput').value.trim();
+
+      if (!name) {
+        setCourseStatus('warning','اسم المقرّر مطلوب.');
+        return;
+      }
+
+      const lecturesCount = lecturesV
+        ? parseInt(lecturesV, 10)
+        : parseInt(instFields.lectures.value || '12', 10);
+
+      if (isNaN(lecturesCount) || lecturesCount <= 0) {
+        setCourseStatus('warning','عدد المحاضرات يجب أن يكون عدداً صحيحاً أكبر من صفر.');
+        return;
+      }
+
+      const course = {
+        name: name,
+        code: code,
+        max_lectures: lecturesCount,
+        lecturer: lecturer || instFields.lecturer.value,
+        level: level || instFields.level.value,
+        term: term || instFields.term.value,
+        notes: notes
+      };
+
+      try {
+        setCourseStatus('', 'جاري حفظ بيانات المقرّر في Google Sheets...');
+        const result = await apiPost({
+          action: 'addCourse',
+          course
+        });
+
+        if (!result.success) {
+          setCourseStatus('error', result.message || 'حدث خطأ أثناء إضافة المقرّر.');
+          return;
+        }
+
+        setCourseStatus('success', result.message || 'تمت إضافة المقرّر بنجاح.');
+        loadCoursesIntoSelects();
+      } catch (err) {
+        console.error(err);
+        setCourseStatus('error','فشل الاتصال بـ Google Apps Script أثناء إضافة المقرّر.');
+      }
+    }
+
+    async function loadCoursesIntoSelects() {
+      const selects = [scanCourseSelect, repCourseSelect];
+
+      if (!API_BASE || API_BASE.includes('PASTE_YOUR_WEB_APP_URL_HERE')) {
+        return; // لم يتم ضبط الرابط بعد
+      }
+
+      try {
+        const result = await apiGet({ action: 'getCourses' });
+        if (!result.success || !Array.isArray(result.courses) || !result.courses.length) return;
+
+        selects.forEach(sel => {
+          if (!sel) return;
+          const current = sel.value;
+          sel.innerHTML = '<option value="">اختر المقرّر...</option>';
+          result.courses.forEach(c => {
+            const opt = document.createElement('option');
+            opt.value = (c.id !== undefined && c.id !== null)
+              ? String(c.id)
+              : String(c.code || c.name);
+            opt.textContent = c.name;
+            sel.appendChild(opt);
+          });
+          if (current) sel.value = current;
+        });
+      } catch (err) {
+        console.warn('تعذر تحميل قائمة المقرّرات من Google Sheets، سيتم استخدام القائمة الافتراضية.', err);
+      }
+    }
+
+    // ========== إدارة الطلاب ==========
+    const stuStatusBar     = document.getElementById('stuStatusBar');
+    const stuStatusMessage = document.getElementById('stuStatusMessage');
+
+    function setStuStatus(type, text) {
+      stuStatusBar.classList.remove('success','error','warning');
+      if (type) stuStatusBar.classList.add(type);
+      stuStatusMessage.textContent = text;
+    }
+
+    async function handleAddStudent() {
+      const idVal    = document.getElementById('stuId').value.trim();
+      const regVal   = document.getElementById('stuReg').value.trim();
+      const nameVal  = document.getElementById('stuName').value.trim();
+      const levelVal = document.getElementById('stuLevel').value.trim();
+      const thVal    = document.getElementById('stuTheory').value.trim();
+      const prVal    = document.getElementById('stuPractical').value.trim();
+      const issueVal = document.getElementById('stuIssue').value.trim();
+      const expVal   = document.getElementById('stuExpiry').value.trim();
+
+      if (!idVal || !regVal || !nameVal) {
+        setStuStatus('warning','الحقول (رقم الطالب، الرقم الجامعي، اسم الطالب) مطلوبة.');
+        return;
+      }
+      const idNum = parseInt(idVal, 10);
+      if (isNaN(idNum)) {
+        setStuStatus('warning','رقم الطالب يجب أن يكون عددًا صحيحًا.');
+        return;
+      }
+
+      const student = {
+        id: idNum,
+        reg_no: regVal,
+        name: nameVal,
+        level: levelVal,
+        theory_batch: thVal,
+        practical_batch: prVal,
+        issue_date: issueVal,
+        expiry_date: expVal
+      };
+
+      try {
+        setStuStatus('', 'جاري حفظ بيانات الطالب في Google Sheets...');
+        const result = await apiPost({
+          action: 'addStudent',
+          student
+        });
+
+        if (!result.success) {
+          if (result.code === 'DUPLICATE') {
+            setStuStatus('error', result.message || 'هذا الطالب مسجّل مسبقًا.');
+          } else {
+            setStuStatus('error', result.message || 'حدث خطأ أثناء إضافة الطالب.');
+          }
+          return;
+        }
+
+        setStuStatus('success', result.message || 'تم إضافة الطالب بنجاح.');
+      } catch (err) {
+        console.error(err);
+        setStuStatus('error','فشل الاتصال بـ Google Apps Script أثناء إضافة الطالب.');
+      }
+    }
+
+    // ========== التحضير ==========
+    const attStatusBar     = document.getElementById('attStatusBar');
+    const attStatusMessage = document.getElementById('attStatusMessage');
+
+    function setAttStatus(type, text) {
+      attStatusBar.classList.remove('success','error','warning');
+      if (type) attStatusBar.classList.add(type);
+      attStatusMessage.textContent = text;
+    }
+
+    const attName      = document.getElementById('attName');
+    const attReg       = document.getElementById('attReg');
+    const attLevel     = document.getElementById('attLevel');
+    const attTheory    = document.getElementById('attTheory');
+    const attPractical = document.getElementById('attPractical');
+    const attDates     = document.getElementById('attDates');
+
+    function fillLectureSelect(selectElement, max) {
+      selectElement.innerHTML = '<option value="">اختر المحاضرة...</option>';
+      for (let i = 1; i <= max; i++) {
+        const opt = document.createElement('option');
+        opt.value = String(i);
+        opt.textContent = `محاضرة ${i}`;
+        selectElement.appendChild(opt);
+      }
+    }
+
+    function renderAttStudent(student) {
+      attName.textContent  = student.name || 'غير معروف';
+      attReg.textContent   = student.reg_no || '—';
+      const levelVal = student.level || 'غير محدد';
+      attLevel.innerHTML   = `<span class="level-pill">المستوى: ${levelVal}</span>`;
+      attTheory.textContent    = student.theory_batch || '—';
+      attPractical.textContent = student.practical_batch || '—';
+      const issue  = student.issue_date || 'غير معروف';
+      const expiry = student.expiry_date || 'غير معروف';
+      attDates.textContent = `${issue} ➜ ${expiry}`;
+    }
+
+    async function markAttendance(student, courseId, lectureNo) {
+      const today = new Date();
+      const iso   = today.toISOString().slice(0,10);
+      const day   = today.getDay(); // 0 الأحد .. 5 الجمعة
+
+      if (day === 5) {
+        setAttStatus('warning','لا يمكن تسجيل الحضور في يوم الجمعة.');
+        return;
+      }
+
+      const payload = {
+        action: 'markAttendance',
+        student,
+        course_id: courseId,
+        lecture_no: lectureNo,
+        scan_date: iso
+      };
+
+      try {
+        setAttStatus('', 'جاري تسجيل الحضور...');
+        const result = await apiPost(payload);
+
+        if (!result.success) {
+          setAttStatus('error', result.message || 'حدث خطأ أثناء تسجيل الحضور.');
+          return;
+        }
+
+        const courseName = scanCourseSelect.value
+          ? scanCourseSelect.options[scanCourseSelect.selectedIndex].textContent
+          : '';
+        setAttStatus('success',
+          `تم تسجيل حضور الطالب ${student.name} في مقرر "${courseName}" - محاضرة ${lectureNo}.`);
+      } catch (err) {
+        console.error(err);
+        setAttStatus('error','فشل الاتصال بـ Google Apps Script أثناء تسجيل الحضور.');
+      }
+    }
+
+    function handleScannedData(raw) {
+      if (!raw) return;
+
+      const courseId  = scanCourseSelect.value;
+      const lectureNo = parseInt(scanLectureSelect.value || '0', 10);
+
+      if (!courseId || !lectureNo) {
+        setAttStatus('warning','يرجى اختيار المقرّر ورقم المحاضرة أولاً.');
+        return;
+      }
+
+      let data;
+      try {
+        data = JSON.parse(raw);
+      } catch (e) {
+        setAttStatus('error','فشل في قراءة بيانات الكود، تأكد أن المحتوى JSON صحيح.');
+        return;
+      }
+
+      if (!data.id || !data.name || !data.reg_no) {
+        setAttStatus('error','بيانات الطالب في الكود غير مكتملة (id, name, reg_no).');
+        return;
+      }
+
+      const student = {
+        id: parseInt(data.id,10),
+        name: data.name,
+        reg_no: data.reg_no,
+        level: data.level || '',
+        theory_batch: data.theory_batch || '',
+        practical_batch: data.practical_batch || '',
+        issue_date: data.issue_date || '',
+        expiry_date: data.expiry_date || ''
+      };
+
+      renderAttStudent(student);
+      markAttendance(student, courseId, lectureNo);
+    }
+
+    function initCameraScanner() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setAttStatus('error','المتصفح أو طريقة فتح الصفحة لا تسمح باستخدام الكاميرا (يجب http://localhost أو HTTPS).');
+        console.error('getUserMedia غير مدعوم');
+        return;
+      }
+      if (!window.Html5QrcodeScanner) {
+        setAttStatus('error','مكتبة html5-qrcode لم تُحمّل بشكل صحيح.');
+        console.error('Html5QrcodeScanner غير معرّفة');
+        return;
+      }
+
+      try {
+        const scanner = new Html5QrcodeScanner(
+          "qr-reader-attend",
+          {
+            fps: 10,
+            qrbox: { width: 220, height: 220 },
+            rememberLastUsedCamera: true,
+            aspectRatio: 1.0
+          },
+          false
+        );
+
+        const onScanSuccess = (decodedText) => {
+          handleScannedData(decodedText);
+        };
+
+        const onScanFailure = () => { /* تجاهل محاولات القراءة الفاشلة المستمرة */ };
+
+        // بدون .catch لأن render لا تعيد Promise
+        scanner.render(onScanSuccess, onScanFailure);
+        window.qrScanner = scanner;
+      } catch (err) {
+        console.error('استثناء أثناء إنشاء Html5QrcodeScanner:', err);
+        setAttStatus('error','حدث خطأ أثناء تهيئة ماسح الكاميرا: ' + err);
+      }
+    }
+
+    // إدخال يدوي JSON للاختبار
+    document.addEventListener('DOMContentLoaded', () => {
+      const barcodeInput = document.getElementById('barcodeInput');
+      barcodeInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const raw = barcodeInput.value.trim();
+          barcodeInput.value = '';
+          handleScannedData(raw);
+        }
+      });
+    });
+
+    // ========== الكشوفات ==========
+    function clearReportTable(message) {
+      reportTbody.innerHTML = '';
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 20;
+      td.className = 'tag-muted';
+      td.textContent = message;
+      tr.appendChild(td);
+      reportTbody.appendChild(tr);
+    }
+
+    function updateReportMeta() {
+      const courseSelect = repCourseSelect;
+      const courseName = courseSelect.value
+        ? courseSelect.options[courseSelect.selectedIndex].textContent
+        : '—';
+      repFields.courseName.textContent = courseName;
+      repFields.printDate.textContent  = formatDateArabic(new Date());
+    }
+
+    function renderLectureReportTable(students, lectureNo) {
+      const thead = reportTable.querySelector('thead');
+      thead.innerHTML = `
+        <tr>
+          <th>#</th>
+          <th>اسم الطالب</th>
+          <th>الرقم الجامعي</th>
+          <th>المحاضرة</th>
+          <th>الحالة</th>
+        </tr>
+      `;
+
+      if (!students.length) {
+        clearReportTable('لا توجد بيانات حضور لهذه المحاضرة.');
+        return;
+      }
+
+      reportTbody.innerHTML = '';
+      students.forEach((st, index) => {
+        const tr = document.createElement('tr');
+
+        const tdIndex = document.createElement('td');
+        tdIndex.textContent = index + 1;
+
+        const tdName = document.createElement('td');
+        tdName.textContent = st.name;
+
+        const tdReg = document.createElement('td');
+        tdReg.textContent = st.reg_no;
+
+        const tdLecture = document.createElement('td');
+        tdLecture.textContent = `محاضرة ${lectureNo}`;
+
+        const tdStatus = document.createElement('td');
+        const span = document.createElement('span');
+        span.classList.add('badge-status');
+        if (st.status === 'حاضر') {
+          span.classList.add('present');
+          span.textContent = 'حاضر ✓';
+        } else {
+          span.classList.add('absent');
+          span.textContent = 'غائب ✗';
+        }
+        tdStatus.appendChild(span);
+
+        tr.appendChild(tdIndex);
+        tr.appendChild(tdName);
+        tr.appendChild(tdReg);
+        tr.appendChild(tdLecture);
+        tr.appendChild(tdStatus);
+
+        reportTbody.appendChild(tr);
+      });
+    }
+
+    function renderMatrixReportTable(students, maxLectures) {
+      const thead = reportTable.querySelector('thead');
+
+      let headerHtml = `
+        <tr>
+          <th rowspan="2">#</th>
+          <th rowspan="2">اسم الطالب</th>
+          <th rowspan="2">الرقم الجامعي</th>
+          <th colspan="${maxLectures}">حالة الحضور لكل محاضرة</th>
+          <th rowspan="2">إجمالي الحضور</th>
+          <th rowspan="2">النسبة %</th>
+        </tr>
+        <tr>
+      `;
+      for (let i = 1; i <= maxLectures; i++) {
+        headerHtml += `<th>م ${i}</th>`;
+      }
+      headerHtml += '</tr>';
+      thead.innerHTML = headerHtml;
+
+      if (!students.length) {
+        clearReportTable('لا توجد بيانات للمقرّر المحدد.');
+        return;
+      }
+
+      reportTbody.innerHTML = '';
+      students.forEach((st, index) => {
+        const tr = document.createElement('tr');
+
+        const tdIndex = document.createElement('td');
+        tdIndex.textContent = index + 1;
+
+        const tdName = document.createElement('td');
+        tdName.textContent = st.name;
+
+        const tdReg = document.createElement('td');
+        tdReg.textContent = st.reg_no;
+
+        tr.appendChild(tdIndex);
+        tr.appendChild(tdName);
+        tr.appendChild(tdReg);
+
+        let attendedCount = 0;
+
+        for (let i = 1; i <= maxLectures; i++) {
+          const td = document.createElement('td');
+          const span = document.createElement('span');
+          span.classList.add('badge-status');
+
+          let status = '';
+          if (st.lectures) {
+            status = st.lectures[i] || st.lectures[String(i)] || '';
+          }
+
+          if (status === 'حاضر') {
+            span.classList.add('present');
+            span.textContent = '✓';
+            attendedCount++;
+          } else if (status === 'غائب') {
+            span.classList.add('absent');
+            span.textContent = '✗';
+          } else {
+            span.classList.add('none');
+            span.textContent = '—';
+          }
+
+          td.appendChild(span);
+          tr.appendChild(td);
+        }
+
+        const tdTotal = document.createElement('td');
+        tdTotal.textContent = attendedCount;
+
+        const tdPercent = document.createElement('td');
+        const percent = maxLectures > 0 ? ((attendedCount / maxLectures) * 100).toFixed(1) : '0.0';
+        tdPercent.textContent = percent + ' %';
+
+        tr.appendChild(tdTotal);
+        tr.appendChild(tdPercent);
+        reportTbody.appendChild(tr);
+      });
+    }
+
+    async function loadLectureReport() {
+      const courseId  = repCourseSelect.value;
+      const lectureNo = parseInt(repLectureSelect.value || '0', 10);
+      if (!courseId || !lectureNo) {
+        clearReportTable('يرجى اختيار المقرّر ورقم المحاضرة أولاً.');
+        return;
+      }
+
+      try {
+        clearReportTable('جاري تحميل كشف المحاضرة...');
+        const result = await apiGet({
+          action: 'getLectureAttendance',
+          course_id: courseId,
+          lecture_no: lectureNo
+        });
+
+        if (!result.success) {
+          clearReportTable(result.message || 'حدث خطأ أثناء تحميل البيانات.');
+          return;
+        }
+
+        updateReportMeta();
+        renderLectureReportTable(result.students || [], lectureNo);
+      } catch (err) {
+        console.error(err);
+        clearReportTable('فشل الاتصال بـ Google Apps Script.');
+      }
+    }
+
+    async function loadFinalReport() {
+      const courseId = repCourseSelect.value;
+      if (!courseId) {
+        clearReportTable('يرجى اختيار المقرّر أولاً.');
+        return;
+      }
+
+      try {
+        clearReportTable('جاري تحميل الكشف النهائي للمقرّر...');
+        const result = await apiGet({
+          action: 'getCourseMatrix',
+          course_id: courseId
+        });
+
+        if (!result.success) {
+          clearReportTable(result.message || 'حدث خطأ أثناء تحميل البيانات.');
+          return;
+        }
+
+        const maxLectures = result.course
+          ? parseInt(result.course.max_lectures || repFields.lectures.value || 12, 10)
+          : parseInt(repFields.lectures.value || 12, 10);
+
+        repFields.lectures.value = String(maxLectures);
+        updateReportMeta();
+        renderMatrixReportTable(result.students || [], maxLectures);
+      } catch (err) {
+        console.error(err);
+        clearReportTable('فشل الاتصال بـ Google Apps Script.');
+      }
+    }
+
+    // ========== التهيئة العامة ==========
+    document.addEventListener('DOMContentLoaded', () => {
+      initTodayHeader();
+      initNavigation();
+      loadInstFromStorage();
+      prefillCourseFromInst();
+
+      const maxLecturesDefault = parseInt(instFields.lectures.value || '12', 10);
+      fillLectureSelect(scanLectureSelect, maxLecturesDefault);
+      fillLectureSelect(repLectureSelect, maxLecturesDefault);
+
+      document.getElementById('btnSaveInst').addEventListener('click', saveInstToStorage);
+      document.getElementById('btnResetInst').addEventListener('click', resetInstDefaults);
+
+      document.getElementById('btnAddCourse').addEventListener('click', handleAddCourse);
+      document.getElementById('btnAddStudent').addEventListener('click', handleAddStudent);
+
+      document.getElementById('btnLectureReport').addEventListener('click', loadLectureReport);
+      document.getElementById('btnFinalReport').addEventListener('click', loadFinalReport);
+      document.getElementById('btnPrintReport').addEventListener('click', () => window.print());
+
+      loadCoursesIntoSelects();
+    });
+  </script>
+</body>
+</html>
